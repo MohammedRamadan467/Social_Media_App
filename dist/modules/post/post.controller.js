@@ -32,29 +32,34 @@ var __importStar = (this && this.__importStar) || (function () {
         return result;
     };
 })();
-var __importDefault = (this && this.__importDefault) || function (mod) {
-    return (mod && mod.__esModule) ? mod : { "default": mod };
-};
 Object.defineProperty(exports, "__esModule", { value: true });
 const express_1 = require("express");
 const authentication_middleware_1 = require("../../middleware/authentication.middleware");
 const validators = __importStar(require("./post.validation"));
 const middleware_1 = require("../../middleware");
-const post_service_1 = __importDefault(require("./post.service"));
 const multer_1 = require("../../common/utlis/multer");
+const post_service_1 = require("./post.service");
 const router = (0, express_1.Router)();
+router.get("/", (0, authentication_middleware_1.authentication)(), (0, middleware_1.validation)(validators.list), (0, middleware_1.responseFormatter)(async (req, res, next) => {
+    const data = await post_service_1.postService.list(req.validate.query, req.user);
+    return { status: 200, data };
+}));
 router.post("/", (0, authentication_middleware_1.authentication)(), (0, middleware_1.uploadMiddleware)({
     multerMiddleware: (0, multer_1.localFielupload)({}).array("attachment", 3),
     validation: multer_1.fileValidation.image
 }), (0, middleware_1.validation)(validators.createPost), (0, middleware_1.responseFormatter)(async (req, res, next) => {
-    const post = await post_service_1.default.create(req.validate.body, req.user, req.files);
+    const post = await post_service_1.postService.create(req.validate.body, req.user, req.files);
     return { data: post };
 }));
 router.patch("/:postId", (0, authentication_middleware_1.authentication)(), (0, middleware_1.uploadMiddleware)({
     multerMiddleware: (0, multer_1.localFielupload)({}).array("attachment", 3),
     validation: multer_1.fileValidation.image
 }), (0, middleware_1.validation)(validators.updatePost), (0, middleware_1.responseFormatter)(async (req, res, next) => {
-    const post = await post_service_1.default.update(req.params, req.validate.body, req.user, req.files);
+    const post = await post_service_1.postService.update(req.params, req.validate.body, req.user, req.files);
+    return { data: post };
+}));
+router.patch("/:postId/react", (0, authentication_middleware_1.authentication)(), (0, middleware_1.validation)(validators.react), (0, middleware_1.responseFormatter)(async (req, res, next) => {
+    const post = await post_service_1.postService.react(req.params, req.user, req.validate.body);
     return { data: post };
 }));
 exports.default = router;

@@ -13,14 +13,14 @@ updatedAt:string;
 
 
 export interface IPost{
-folderId:number;
+assetId:number;
 createdBy:mongoose.Types.ObjectId | IUser;
 content:string;
 attachments:string[];
 mentions?:mongoose.Types.ObjectId[] | IUser[];
 sharedBy:mongoose.Types.ObjectId[] | IUser[];
 allowShare:boolean;
-reaction:IReaction[]
+reactions:IReaction[]
 privacy: PrivacyEnum
 createdAt:string;
 updatedAt:string;

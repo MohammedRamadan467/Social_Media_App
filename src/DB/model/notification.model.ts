@@ -23,7 +23,7 @@ const notificationSchema = new mongoose.Schema<INotification>(
         type:String,
         required:true
        },
-       is_read:{
+       is_seen:{
            type:boolean,
            default:false
        }

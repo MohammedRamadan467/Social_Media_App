@@ -24,7 +24,7 @@ super(message, 404, cause);
 }
 }
 
-export class MethodNotAllowedException extends ApplicationException {
+export class NotAllowedException extends ApplicationException {
 constructor(message: string = "MethodNotAllowed", cause?: unknown) {
 super(message, 405, cause);
 }

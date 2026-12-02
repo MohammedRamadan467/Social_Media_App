@@ -1,9 +1,36 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.UpdatePost = exports.GetPostById = exports.updatePost = exports.createPost = void 0;
+exports.UpdatePost = exports.GetPostById = exports.updatePost = exports.createPost = exports.list = exports.react = exports.getPost = void 0;
 const zod_1 = require("zod");
 const enum_1 = require("../../common/enum");
 const validation_js_1 = require("../../common/utlis/validation.js");
+const getPost = (lang) => {
+    return zod_1.z.strictObject({
+        postId: validation_js_1.generalValidationFields.id(lang)
+    });
+};
+exports.getPost = getPost;
+const react = (lang) => {
+    return zod_1.z.object({
+        params: zod_1.z.strictObject({
+            postId: validation_js_1.generalValidationFields.id(lang)
+        }),
+        body: zod_1.z.strictObject({
+            reaction: zod_1.z.enum(enum_1.ReactionEnum).default(enum_1.ReactionEnum.LIKE)
+        }),
+    });
+};
+exports.react = react;
+const list = (lang) => {
+    return zod_1.z.object({
+        query: zod_1.z.strictObject({
+            page: zod_1.z.coerce.number().min(1),
+            limit: zod_1.z.coerce.number().min(1),
+            search: zod_1.z.string().optional()
+        }),
+    });
+};
+exports.list = list;
 const createPost = (lang) => {
     return zod_1.z.object({
         body: zod_1.z.strictObject({

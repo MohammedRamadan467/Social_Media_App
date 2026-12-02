@@ -3,6 +3,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
+exports.UserService = void 0;
 const exception_1 = require("../../common/exception");
 const repository_1 = require("../../common/repository");
 const service_1 = require("../../common/service");
@@ -340,4 +341,5 @@ class UserService {
         ]);
     }
 }
+exports.UserService = UserService;
 exports.default = new UserService();

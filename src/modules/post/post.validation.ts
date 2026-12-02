@@ -1,8 +1,44 @@
 import {z} from "zod";
-import { LanguageEnum, PrivacyEnum } from "../../common/enum";
+import { LanguageEnum, PrivacyEnum, ReactionEnum } from "../../common/enum";
 import { generalValidationFields } from "../../common/utlis/validation.js";
+import { search } from "../user/user.validation";
 
 
+
+export const getPost = (lang:LanguageEnum) =>{
+     return z.strictObject({
+         postId:generalValidationFields.id(lang)
+    })
+}
+
+
+export const react = (lang:LanguageEnum)=>{
+     return z.object({
+    params:z.strictObject({
+        postId:generalValidationFields.id(lang)
+    }),
+    body:z.strictObject({
+        reaction:z.enum(ReactionEnum).default(ReactionEnum.LIKE)
+    }),
+
+
+})
+}
+
+
+export const list = (lang:LanguageEnum)=>{
+     return z.object({
+    query:z.strictObject({
+        page:z.coerce.number().min(1),
+        limit:z.coerce.number().min(1),
+        search:z.string().optional()
+    
+
+    }),
+
+
+})
+}
 
 export const createPost = (lang:LanguageEnum)=>{
      return z.object({

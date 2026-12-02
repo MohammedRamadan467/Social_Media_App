@@ -3,7 +3,7 @@ dns.setServers(["8.8.4.4"]);
 
 
 import express from 'express';
-import { authenticationController, postController, userController } from './modules';
+import { authenticationController, commentController, postController, userController } from './modules';
 import { globalErrorHandling } from './middleware'
 import { ORIGINS, PORT } from './config';
 import { bootstarpDB } from './DB/connection.db';
@@ -11,6 +11,11 @@ import cors from 'cors'
 import {promisify} from 'node:util'
 import {pipeline} from 'node:stream'
 import { cloudService} from "./common/service";
+import { createHandler } from "graphql-http/lib/use/express";
+import { GenderEnum } from "./common/enum";
+import { schema } from "./modules/graphql";
+import { authentication } from "./middleware/authentication.middleware";
+import { notificationController } from "./modules/notification";
 const s3ResponsePipe = promisify(pipeline)
 const app: express.Application = express();
 
@@ -27,6 +32,13 @@ var corsOptions = {
 app.use(cors(), express.json())
 app.use("/assets", express.static("./assets"))
 bootstarpDB(app, PORT)
+
+
+
+
+app.all("/graphql" , authentication() ,createHandler({schema:schema , context:(req)=>({req})}))
+
+
 
 
 app.all("/uploads/preSigned/*path", async (req: express.Request, res: express.Response, next: express.NextFunction) => {
@@ -74,7 +86,8 @@ app.all("/", async (req: express.Request, res: express.Response, next: express.N
 app.use("/auth", authenticationController);
 app.use("/user", userController);
 app.use("/post", postController);
-// app.use("/comment", commentController);
+app.use("/comment", commentController);
+app.use("/notification", notificationController);
 
 
 app.use(globalErrorHandling);

@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.GatewayTimeoutException = exports.ServiceUnavailableException = exports.BadGatewayException = exports.NotImplementedException = exports.InternalServerErrorException = exports.TooManyRequestsException = exports.UnprocessableEntityException = exports.UnsupportedMediaTypeException = exports.PayloadTooLargeException = exports.GoneException = exports.ConflictException = exports.RequestTimeoutException = exports.MethodNotAllowedException = exports.NotFoundException = exports.ForbiddenException = exports.UnauthorizedException = exports.BadRequestException = void 0;
+exports.GatewayTimeoutException = exports.ServiceUnavailableException = exports.BadGatewayException = exports.NotImplementedException = exports.InternalServerErrorException = exports.TooManyRequestsException = exports.UnprocessableEntityException = exports.UnsupportedMediaTypeException = exports.PayloadTooLargeException = exports.GoneException = exports.ConflictException = exports.RequestTimeoutException = exports.NotAllowedException = exports.NotFoundException = exports.ForbiddenException = exports.UnauthorizedException = exports.BadRequestException = void 0;
 const error_exception_1 = require("./error.exception");
 class BadRequestException extends error_exception_1.ApplicationException {
     constructor(message = "BadRequest", cause) {
@@ -26,12 +26,12 @@ class NotFoundException extends error_exception_1.ApplicationException {
     }
 }
 exports.NotFoundException = NotFoundException;
-class MethodNotAllowedException extends error_exception_1.ApplicationException {
+class NotAllowedException extends error_exception_1.ApplicationException {
     constructor(message = "MethodNotAllowed", cause) {
         super(message, 405, cause);
     }
 }
-exports.MethodNotAllowedException = MethodNotAllowedException;
+exports.NotAllowedException = NotAllowedException;
 class RequestTimeoutException extends error_exception_1.ApplicationException {
     constructor(message = "RequestTimeout", cause) {
         super(message, 408, cause);

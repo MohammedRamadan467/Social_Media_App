@@ -3,6 +3,7 @@ import { tokenTypeEnum } from "../common/enum/security.enum"
 import { ForbiddenException, UnauthorizedException } from "../common/exception/domain.exception.js"
 import { RoleEnum } from "../common/enum/user.enum.js"
 import { tokenService } from "../common/security"
+import { HUser } from "../DB/model"
 
 
 
@@ -10,6 +11,9 @@ export const bearerAuth = async ({req , tokenType = tokenTypeEnum.ACCESS}:{req:R
 
     
            const [key , credential] = (req.headers['authorization']?.split(" ") ?? []) as [string , string]
+           if(key!=="Bearer" || !credential){
+               throw new UnauthorizedException()
+           }
            const {user , payload} = await tokenService.decodeToken({authorization: credential , tokenType})
             req.user = user
             req.payload = payload 
@@ -59,6 +63,23 @@ export const authorization = (accessRole:RoleEnum)=>{
     next()
 }
 }
+
+
+
+
+export const GQLauthorization = async (accessRole:RoleEnum , user:HUser)=>{
+
+    if(user.role < accessRole) throw new ForbiddenException("Forbidden Account")
+     
+    
+}
+
+
+
+
+
+
+
 
 // if i have specific Roles
 // export const authorization = (accessRoles)=>{

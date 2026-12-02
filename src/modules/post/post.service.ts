@@ -1,15 +1,18 @@
+import { randomUUID } from "node:crypto"
 import { BadRequestException, ForbiddenException, NotFoundException } from "../../common/exception"
-import { IPost, IUser } from "../../common/interface"
+import { IPaginate, IPost, IUser } from "../../common/interface"
 import { userRepository, UserRepository } from "../../common/repository"
 import { friendRequestRepository, FriendRequestRepository } from "../../common/repository/friendRequest.repository"
 import { postRepository, PostRepository } from "../../common/repository/post.repository"
 import { cloudService, CloudService } from "../../common/service"
 import { IFile } from "../../common/types"
 import { createOtp, toObjectId } from "../../common/utlis"
-import { CreatePostDto, updatePostDto } from "./dto/post.dto"
+import { CreatePostDto, ListDto, ReactDto, updatePostDto } from "./dto/post.dto"
+import { PrivacyEnum } from "../../common/enum"
+import { HPost, HUser } from "../../DB/model"
 
 
-class PostService {
+export class PostService {
   private readonly cloudService: CloudService
   private readonly postRepository: PostRepository
   private readonly userRepository: UserRepository
@@ -26,20 +29,166 @@ class PostService {
   }
 
 
+  async getPost(postId:string , user:HUser):Promise<HPost>{
+    const post = await this.postRepository.findOne({filter:{ _id :postId , ...this.getPrivacy(user)}})
+    if(!post){
+        throw new NotFoundException("Invalid post")
+    }
+    return post
+  }
+
+
+
+  getPrivacy(user:HUser){
+    return {
+      $or:[
+          {privacy:PrivacyEnum.PUBLIC},
+          {privacy:PrivacyEnum.ONLY_MY , createdBy:user._id},
+          {privacy:PrivacyEnum.FRIENDS , createdBy: {$in : [user._id , ...user.friends]}},
+        ]
+    }
+  }
+
+
+
+async react({postId}:ReactDto['params'], user:HUser , {reaction}:ReactDto['body']){
+  const post = await this.postRepository.findOneAndUpdate({
+            filter: {
+                _id: postId,
+                ...this.getPrivacy(user)
+            },
+            update: [
+                {
+                    $set: {
+                        reactions: {
+                            $let: {
+                                vars: {
+                                    userReactions: {
+                                        $filter: {
+                                            input: "$reactions",
+                                            as: "item",
+                                            cond: {
+                                                $eq: ["$$item.createdBy", user._id]
+                                            }
+                                        }
+                                    }
+                                },
+
+                                in: {
+                                    //check if already exist
+                                    $cond: [
+                                        { $gt: [{ $size: "$$userReactions" }, 0] },
+                                        //if exist 
+                                        {
+                                            $cond: [
+                                                {
+                                                    $eq: [
+                                                        { $first: "$$userReactions.reaction" },
+                                                        reaction
+                                                    ]
+                                                },
+
+                                                //if same reaction remove 
+                                                {
+                                                    $filter: {
+                                                        input: "$reactions",
+                                                        as: "item",
+                                                        cond: { $ne: ["$$item.createdBy", user._id] }
+                                                    }
+                                                },
+
+                                                //else change reaction
+                                                {
+                                                    $map: {
+                                                        input: "$reactions",
+                                                        as: "item",
+                                                        in: {
+                                                            $cond: [
+                                                                {
+                                                                    $eq: ["$$item.createdBy", user._id],
+                                                                },
+                                                                {
+                                                                    $mergeObjects: [
+
+                                                                        "$$item",
+                                                                        {
+                                                                            reaction,
+                                                                            updatedAt: "$$NOW"
+                                                                        }
+
+                                                                    ],
+                                                                },
+                                                                "$$item"
+
+                                                            ]
+                                                        }
+                                                    }
+
+                                                }
+                                            ]
+
+                                        },
+                                        //else not
+                                        {
+                                            $concatArrays: [
+                                                "$reactions",
+                                                [{
+                                                    createdBy: user._id,
+                                                    reaction,
+                                                    createdAt: "$$NOW",
+                                                    updatedAt: "$$NOW"
+                                                }]
+                                            ]
+                                        }
+                                    ],
+
+
+                                }
+                            }
+                        }
+                    }
+                }
+            ]
+        })
+
+        return post?.toJSON()
+ 
+}
+
+
+
+
+
+async list({page , limit , search}: ListDto['query'], user: HUser):Promise<IPaginate<IPost>> {
+
+     return await this.postRepository.paginate({
+      filter:{
+        ...this.getPrivacy(user)
+      },
+      options:{
+        populate:[{
+          path:"comments" ,
+          match:{commentId:{$exists : false}},
+          populate:[{path:"replies" , populate:[{path:"replies"}]}]}]},
+      page,
+      limit
+     })
+  }
+
+
   async create({allowShare , privacy , content , mentions}: CreatePostDto['body'], user: IUser , files:IFile[] = []) {
 
-  const  folderId = createOtp()
+  const  assetId = randomUUID()
   let attachments: string[]=[]
   if(mentions?.length && (await this.userRepository.find({filter:{_id:{$in: mentions}}})).length != mentions?.length ){
    throw new NotFoundException("Some of mentioned account not exist")
   }
 
   if(files?.length){
-    attachments = await this.cloudService.uploadAssets({files , path : `Post/${folderId}`})
+    attachments = await this.cloudService.uploadAssets({files , path : `Post/${assetId}`})
   }
   const post = await this.postRepository.createOne({
     data:{
-      folderId,
       content,
       attachments,
       allowShare,
@@ -89,12 +238,31 @@ class PostService {
 
   let newAttachments:string[] = [];
   if(files.length){
-    newAttachments = await this.cloudService.uploadAssets({files , path:`Post/${post.folderId}`})
+    newAttachments = await this.cloudService.uploadAssets({files , path:`Post/${post.assetId}`})
   }
 
   const uPost = await this.postRepository.findOneAndUpdate({
     filter:{
-      _id: postId , createdBy: user._id
+      _id: postId ,
+       createdBy: user._id,
+       $expr: {
+          $lte: [
+                  {
+                      $size: {
+                              $setUnion: [
+                                           {
+                                             $setDifference: [
+                                               "$attachments",
+                                               removeAttachments
+                                             ],
+                                           },
+                                           newAttachments
+                                         ]
+                              }
+                },
+                 3
+              ]
+}
     },
     update:[
       {
@@ -141,30 +309,30 @@ class PostService {
       await this.cloudService.deleteAssets({Keys: newAttachments})
     }
 
-    if(removeAttachments?.length){
-      await this.cloudService.deleteAssets({Keys: newAttachments})
-    }
-
     throw new NotFoundException("Invalid post")
   }
+
+  if(removeAttachments?.length){
+      await this.cloudService.deleteAssets({Keys: removeAttachments})
+    }
   return uPost
 
 
   }
 
 
-  // async getAllPost(user: IUser) {
+  async getAllPost(user: IUser) {
 
-  //   const posts = await this.postRepository.find({
-  //     filter: {
-  //       userId: user._id
-  //     }
-  //   })
+    const posts = await this.postRepository.find({
+      filter: {
+        userId: user._id
+      }
+    })
 
 
-  //   return posts;
+    return posts;
 
-  // }
+  }
 
 
   // async getPost(postId: string, user: IUser) {
@@ -234,4 +402,4 @@ class PostService {
 
 }
 
-export default new PostService()
+export const postService = new PostService()

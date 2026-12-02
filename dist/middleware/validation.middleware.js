@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.validation = void 0;
+exports.GQLvalidation = exports.validation = void 0;
 const enum_1 = require("../common/enum");
 const exception_1 = require("../common/exception");
 const validation = (schema) => {
@@ -20,3 +20,12 @@ const validation = (schema) => {
     };
 };
 exports.validation = validation;
+const GQLvalidation = async (schema, args, ctx) => {
+    const lang = Number(ctx.req.headers['accept-language'] ?? enum_1.LanguageEnum.EN);
+    const validationResult = schema(lang).safeParse(args);
+    if (!validationResult.success) {
+        throw (0, exception_1.toGQLError)(new exception_1.BadRequestException("validation Error", validationResult.error.issues));
+    }
+    return validationResult.data;
+};
+exports.GQLvalidation = GQLvalidation;

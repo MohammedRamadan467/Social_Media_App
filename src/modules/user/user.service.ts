@@ -16,7 +16,7 @@ import { friendRequestRepository, FriendRequestRepository } from "../../common/r
 import { FriendRequestEnum } from "../../common/enum/friendRequest.enum";
 
 
-class UserService {
+export class UserService {
   private readonly userRepository: UserRepository
   private readonly cacheService: CacheService
   private readonly followRepository: FollowRepository

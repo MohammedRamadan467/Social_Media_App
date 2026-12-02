@@ -1,11 +1,14 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.authorization = exports.authentication = exports.bearerAuth = void 0;
+exports.GQLauthorization = exports.authorization = exports.authentication = exports.bearerAuth = void 0;
 const security_enum_1 = require("../common/enum/security.enum");
 const domain_exception_js_1 = require("../common/exception/domain.exception.js");
 const security_1 = require("../common/security");
 const bearerAuth = async ({ req, tokenType = security_enum_1.tokenTypeEnum.ACCESS }) => {
     const [key, credential] = (req.headers['authorization']?.split(" ") ?? []);
+    if (key !== "Bearer" || !credential) {
+        throw new domain_exception_js_1.UnauthorizedException();
+    }
     const { user, payload } = await security_1.tokenService.decodeToken({ authorization: credential, tokenType });
     req.user = user;
     req.payload = payload;
@@ -41,3 +44,8 @@ const authorization = (accessRole) => {
     };
 };
 exports.authorization = authorization;
+const GQLauthorization = async (accessRole, user) => {
+    if (user.role < accessRole)
+        throw new domain_exception_js_1.ForbiddenException("Forbidden Account");
+};
+exports.GQLauthorization = GQLauthorization;
